@@ -1,0 +1,26 @@
+{
+  "name": "input-handling",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Input validation and HTML sanitizing functions for book data, with Jest tests (RIT SWEN 331 course project)",
+  "license": "MIT",
+  "devDependencies": {
+    "@babel/core": "^7.14.6",
+    "@babel/node": "^7.14.7",
+    "@babel/preset-env": "^7.14.7",
+    "babel-jest": "^30.5.2",
+    "jest": "^30.5.2",
+    "jest-environment-jsdom": "^30.5.2"
+  },
+  "scripts": {
+    "test": "jest --ci",
+    "test:watch": "jest --watchAll",
+    "demo": "node demo/run-demo.js"
+  },
+  "dependencies": {
+    "sanitize-html": "^2.18.2"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

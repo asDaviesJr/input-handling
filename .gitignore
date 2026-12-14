@@ -1,0 +1,6 @@
+/node_modules/
+/coverage
+jest-results.json
+.env
+.DS_Store
+.idea/

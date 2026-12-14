@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Install and run Jest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Jest (no watch mode)
+        run: >
+          npx jest --ci
+          --json --outputFile=jest-results.json
+          --coverageReporters=text --coverageReporters=json-summary
+
+      - name: Write test summary
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f jest-results.json ]; then
+            node scripts/jest-summary.js jest-results.json coverage/coverage-summary.json >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Jest did not write results." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  demo:
+    name: Run the validators on sample input
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --omit=dev
+
+      - name: Run demo/run-demo.js and write the output to the job summary
+        run: |
+          {
+            echo "## Sample input and output"
+            echo
+            echo "Each row is a real call to a function in src/book-validator.js."
+            echo
+            node demo/run-demo.js
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  gitleaks:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Download and verify gitleaks 8.30.1
+        run: |
+          curl -fsSLO https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks_8.30.1_linux_x64.tar.gz" | sha256sum -c
+          tar -xzf gitleaks_8.30.1_linux_x64.tar.gz gitleaks
+
+      - name: Scan git history
+        run: ./gitleaks git --redact --no-banner .
