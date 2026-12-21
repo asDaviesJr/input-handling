@@ -18,7 +18,7 @@
     "demo": "node demo/run-demo.js"
   },
   "dependencies": {
-    "sanitize-html": "^2.18.2"
+    "sanitize-html": "^2.19.0"
   },
   "engines": {
     "node": ">=22.12"
